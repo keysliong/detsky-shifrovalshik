@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Детский шифровальщик</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<style>
+  :root {
+    --bg: #fff8e7; --card: #ffffff; --ink: #2d2a4a; --muted: #7a7696;
+    --pink: #ff6b9d; --blue: #4d96ff; --green: #2ec27e; --yellow: #ffd93d; --orange: #ff9f43;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Comic Sans MS", "Comic Neue", "Nunito", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink);
+    background-image: radial-gradient(#ffe3a3 2px, transparent 2px); background-size: 28px 28px;
+  }
+  header { text-align: center; padding: 28px 16px 8px; }
+  h1 { font-size: clamp(30px, 6vw, 52px); margin: 0; color: var(--pink); text-shadow: 3px 3px 0 var(--yellow); }
+  .sub { color: var(--muted); font-size: 18px; margin-top: 6px; }
+  nav { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 18px 0; }
+  nav button { font-size: 18px; }
+  main { max-width: 900px; margin: 0 auto; padding: 0 16px 60px; }
+  .panel { background: var(--card); border-radius: 24px; padding: 24px; box-shadow: 0 6px 0 #f0d9a8; border: 3px solid #f6e2b3; }
+  .hidden { display: none !important; }
+  button {
+    font-family: inherit; font-size: 17px; border: none; border-radius: 14px; padding: 10px 18px;
+    cursor: pointer; color: white; background: var(--blue); box-shadow: 0 4px 0 #2f6fd0; transition: transform .08s;
+  }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #2f6fd0; }
+  button.pink { background: var(--pink); box-shadow: 0 4px 0 #d94a7c; }
+  button.green { background: var(--green); box-shadow: 0 4px 0 #1e9460; }
+  button.orange { background: var(--orange); box-shadow: 0 4px 0 #d27a22; }
+  button.ghost { background: #eee9ff; color: var(--ink); box-shadow: 0 4px 0 #cfc6f5; }
+  button.tab-on { outline: 4px solid var(--yellow); }
+  .level-title { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .level-title h2 { margin: 0; font-size: 26px; }
+  .stars { font-size: 22px; }
+  .rule { background: #eef6ff; border-radius: 14px; padding: 10px 14px; margin: 14px 0; font-size: 17px; }
+  .pics { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin: 22px 0; }
+  .pic {
+    width: 110px; min-height: 140px; background: #fffdf5; border: 3px dashed #ffc96b; border-radius: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px;
+    animation: pop .4s both;
+  }
+  .pic img { width: 72px; height: 72px; }
+  .pic .em { font-size: 64px; line-height: 1; }
+  .pic .name { margin-top: 6px; font-size: 15px; color: var(--muted); min-height: 20px; text-align: center; }
+  .pic .name b { color: var(--pink); font-size: 18px; }
+  .pic .num { font-size: 13px; color: #c4a560; }
+  .pic.space { border: none; background: transparent; width: 30px; }
+  @keyframes pop { from { transform: scale(.3) rotate(-10deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  input[type=text] {
+    font-family: inherit; font-size: 22px; padding: 10px 16px; border-radius: 14px; border: 3px solid #d8d0ff;
+    text-transform: uppercase; letter-spacing: 3px; min-width: 0; width: 280px; max-width: 100%;
+  }
+  input[type=text]:focus { outline: none; border-color: var(--blue); }
+  .msg { text-align: center; font-size: 22px; min-height: 34px; margin-top: 14px; }
+  .msg.ok { color: var(--green); } .msg.bad { color: var(--pink); }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
+  /* Fake dictionary */
+  .dict {
+    margin: 20px auto 0; max-width: 620px; background: #fdfaf2; border: 1px solid #d9cfb4; border-radius: 6px;
+    font-family: Georgia, "Times New Roman", serif; color: #2b2418; padding: 22px 26px; text-align: left;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08); animation: pop .5s both;
+  }
+  .dict .src { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: #8a7b5c; border-bottom: 1px solid #e3d8bd; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; }
+  .dict .badge { background: #2ec27e; color: #fff; padding: 2px 8px; border-radius: 4px; font-family: system-ui, sans-serif; letter-spacing: 0; text-transform: none; font-size: 12px; }
+  .dict .word { font-size: 30px; font-weight: bold; }
+  .dict .word .acc { color: #b3261e; }
+  .dict .gram { font-style: italic; color: #6d5f43; margin: 4px 0 12px; }
+  .dict ol { padding-left: 22px; margin: 0; } .dict li { margin-bottom: 8px; line-height: 1.45; }
+  .dict .ex { font-style: italic; color: #5a4e37; }
+  .dict .foot { margin-top: 14px; font-size: 13px; color: #8a7b5c; }
+
+  .confetti { position: fixed; top: -20px; font-size: 26px; pointer-events: none; animation: fall linear forwards; z-index: 99; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  .levels { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+  .levels span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #eee9ff; font-size: 15px; cursor: pointer; }
+  .levels span.done { background: var(--green); color: white; }
+  .levels span.cur { outline: 3px solid var(--orange); }
+  .share { margin-top: 16px; text-align: center; }
+  .share input { font-size: 14px; letter-spacing: 0; text-transform: none; width: 100%; }
+  .abc { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; margin-top: 16px; }
+  .abc div { background: #fffdf5; border: 2px solid #ffe0a3; border-radius: 12px; text-align: center; padding: 6px; }
+  .abc img { width: 40px; height: 40px; } .abc b { display: block; font-size: 20px; color: var(--pink); }
+  .abc small { color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding-bottom: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔐 Детский шифровальщик</h1>
+  <div class="sub">Сложи первые буквы картинок — и получится слово!</div>
+</header>
+
+<nav>
+  <button id="tabPlay" class="pink tab-on" onclick="showTab('play')">🕵️ Отгадывать</button>
+  <button id="tabMake" class="orange" onclick="showTab('make')">✏️ Загадать своё</button>
+  <button id="tabAbc" class="ghost" onclick="showTab('abc')">📖 Азбука шифра</button>
+</nav>
+
+<main>
+  <!-- PLAY -->
+  <section id="play" class="panel">
+    <div class="level-title">
+      <h2 id="lvlName">Уровень 1</h2>
+      <div class="stars" id="stars"></div>
+    </div>
+    <div class="rule">🔎 Посмотри на картинки. Возьми <b>первую букву</b> каждого предмета и сложи их по порядку.</div>
+    <div class="pics" id="pics"></div>
+    <div class="row">
+      <input type="text" id="guess" placeholder="твой ответ" autocomplete="off" onkeydown="if(event.key==='Enter')checkGuess()">
+      <button class="green" onclick="checkGuess()">Проверить ✔</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="ghost" onclick="hint()">💡 Подсказка</button>
+      <button class="ghost" onclick="reroll()">🔄 Другие картинки</button>
+      <button id="nextBtn" class="hidden" onclick="nextLevel()">Дальше ➜</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div id="dictBox"></div>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <!-- MAKE -->
+  <section id="make" class="panel hidden">
+    <h2 style="margin-top:0">✏️ Загадай своё слово</h2>
+    <div class="rule">Напиши слово — шифровальщик заменит каждую букву на картинку. Потом отправь ссылку другу, пусть отгадает!</div>
+    <div class="row">
+      <input type="text" id="myWord" placeholder="например: КОТ" autocomplete="off" onkeydown="if(event.key==='Enter')encodeMine()">
+      <button class="orange" onclick="encodeMine()">Зашифровать 🔐</button>
+    </div>
+    <div class="msg bad" id="makeMsg"></div>
+    <div class="pics" id="myPics"></div>
+    <div class="share hidden" id="shareBox">
+      <div class="row">
+        <input type="text" id="shareLink" readonly onclick="this.select()">
+        <button class="green" onclick="copyLink()">📋 Скопировать ссылку</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost" onclick="encodeMine()">🔄 Другие картинки</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABC -->
+  <section id="abc" class="panel hidden">
+    <h2 style="margin-top:0">📖 Азбука шифра</h2>
+    <div class="rule">Каждой букве — свой предмет (а иногда и несколько). Шифровальщик выбирает их случайно.</div>
+    <div class="abc" id="abcGrid"></div>
+  </section>
+</main>
+<footer>Картинки — открытый набор эмодзи <a href="https://github.com/jdecked/twemoji" target="_blank">Twemoji</a> (CC-BY 4.0)</footer>
+
+<script>
+// ===== Предметы для каждой буквы =====
+const ITEMS = {
+  'А': [['арбуз','🍉'],['апельсин','🍊'],['ананас','🍍'],['автобус','🚌'],['акула','🦈'],['авокадо','🥑']],
+  'Б': [['банан','🍌'],['барабан','🥁'],['бабочка','🦋'],['бургер','🍔'],['батарейка','🔋']],
+  'В': [['виноград','🍇'],['велосипед','🚲'],['вертолёт','🚁'],['волк','🐺'],['вулкан','🌋']],
+  'Г': [['гриб','🍄'],['гитара','🎸'],['гусь','🪿'],['глобус','🌍']],
+  'Д': [['дом','🏠'],['дельфин','🐬'],['дракон','🐉'],['дерево','🌳'],['диван','🛋️']],
+  'Е': [['ель','🌲'],['енот','🦝'],['ежевика','🫐']],
+  'Ё': [['ёлка','🎄'],['ёжик','🦔']],
+  'Ж': [['жираф','🦒'],['жук','🪲'],['жаба','🐸'],['журнал','📰']],
+  'З': [['зонт','☂️'],['заяц','🐇'],['зебра','🦓'],['звезда','⭐'],['змея','🐍']],
+  'И': [['индюк','🦃'],['иголка','🪡']],
+  'Й': [['йо-йо','🪀'],['йогурт','🥛']],
+  'К': [['кот','🐱'],['корова','🐄'],['ключ','🔑'],['книга','📕'],['кит','🐳'],['кактус','🌵']],
+  'Л': [['лимон','🍋'],['лев','🦁'],['лиса','🦊'],['лампа','💡'],['луна','🌙']],
+  'М': [['мяч','⚽'],['морковь','🥕'],['мышь','🐭'],['машина','🚗'],['медведь','🐻']],
+  'Н': [['ножницы','✂️'],['носок','🧦'],['носорог','🦏'],['ноутбук','💻']],
+  'О': [['огурец','🥒'],['облако','☁️'],['обезьяна','🐒'],['осьминог','🐙'],['очки','👓']],
+  'П': [['пингвин','🐧'],['пицца','🍕'],['подарок','🎁'],['паук','🕷️'],['поезд','🚂']],
+  'Р': [['ракета','🚀'],['радуга','🌈'],['рыба','🐟'],['робот','🤖'],['рак','🦞']],
+  'С': [['солнце','☀️'],['сыр','🧀'],['слон','🐘'],['самолёт','✈️'],['сова','🦉']],
+  'Т': [['торт','🎂'],['тигр','🐯'],['телефон','📱'],['трактор','🚜'],['тыква','🎃']],
+  'У': [['улитка','🐌'],['утка','🦆'],['ураган','🌪️'],['ухо','👂']],
+  'Ф': [['флаг','🚩'],['фонарик','🔦'],['фламинго','🦩'],['футболка','👕']],
+  'Х': [['хлеб','🍞'],['хомяк','🐹'],['хот-дог','🌭']],
+  'Ц': [['цветок','🌸'],['цыплёнок','🐥'],['цирк','🎪']],
+  'Ч': [['часы','⌚'],['чашка','☕'],['черепаха','🐢'],['чемодан','🧳']],
+  'Ш': [['шар','🎈'],['шапка','🧢'],['шоколад','🍫'],['шахматы','♟️']],
+  'Щ': [['щенок','🐶'],['щётка','🪥'],['щит','🛡️']],
+  'Ъ': [['твёрдый знак','🧱']],
+  'Ы': [['буква Ы','🙊']],
+  'Ь': [['мягкий знак','🧸']],
+  'Э': [['эскимо','🍦'],['экскаватор','🚧']],
+  'Ю': [['юбка','👗'],['юла','🌀']],
+  'Я': [['яблоко','🍎'],['яйцо','🥚'],['якорь','⚓'],['ящерица','🦎']],
+};
+
+// ===== Уровни =====
+const LEVELS = ['КОТ','ДОМ','МАМА','ЛЕТО','ЗИМА','ШКОЛА','ДРУГ','РАДУГА','ПОДАРОК','КАГНПАОНТ'];
+const FINAL = 'КАГНПАОНТ';
+
+// ===== Картинки из интернета (Twemoji) =====
+function emojiUrl(e) {
+  const cps = [...e].map(c => c.codePointAt(0)).filter(cp => cp !== 0xfe0f).map(cp => cp.toString(16));
+  return 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/' + cps.join('-') + '.svg';
+}
+function picHtml(emoji, size) {
+  // если картинка не загрузилась — показываем обычный смайлик
+  return `<img src="${emojiUrl(emoji)}" alt="${emoji}" ${size ? `style="width:${size}px;height:${size}px"` : ''}
+          onerror="this.outerHTML='<span class=&quot;em&quot;>${emoji}</span>'">`;
+}
+
+const rnd = arr => arr[Math.floor(Math.random() * arr.length)];
+const norm = s => s.toUpperCase().replace(/Ё/g, 'Е').replace(/[^А-ЯA-Z]/g, '');
+
+function encode(word) {
+  return [...word.toUpperCase()].map(ch => {
+    if (ch === ' ') return null;
+    const list = ITEMS[ch];
+    if (!list) return { letter: ch, name: ch, emoji: null };
+    const [name, emoji] = rnd(list);
+    return { letter: ch, name, emoji };
+  });
+}
+
+function renderPics(el, cards, showNames) {
+  el.innerHTML = cards.map((c, i) => {
+    if (!c) return `<div class="pic space"></div>`;
+    const img = c.emoji ? picHtml(c.emoji) : `<span class="em" style="font-size:48px">${c.letter}</span>`;
+    const nm = showNames > i ? `<b>${c.name[0].toUpperCase()}</b>${c.name.slice(1)}` : '';
+    return `<div class="pic" style="animation-delay:${i * 0.07}s">
+      <div class="num">${i + 1}</div>${img}<div class="name">${nm}</div></div>`;
+  }).join('');
+}
+
+// ===== Игра =====
+let level = +(localStorage.getItem('shifr_level') || 0);
+let done = JSON.parse(localStorage.getItem('shifr_done') || '[]');
+let custom = null;      // слово из ссылки друга
+let cards = [], hints = 0, solved = false;
+
+function currentWord() { return custom || LEVELS[level]; }
+
+function startLevel() {
+  solved = false; hints = 0;
+  cards = encode(currentWord());
+  document.getElementById('lvlName').textContent = custom ? '🎁 Загадка от друга' :
+    (currentWord() === FINAL ? '🏆 Финальный уровень' : `Уровень ${level + 1}`);
+  renderPics(document.getElementById('pics'), cards, 0);
+  const g = document.getElementById('guess'); g.value = ''; g.disabled = false;
+  setMsg('', '');
+  document.getElementById('dictBox').innerHTML = '';
+  document.getElementById('nextBtn').classList.add('hidden');
+  renderLevels();
+}
+
+function renderLevels() {
+  document.getElementById('stars').textContent = '⭐'.repeat(done.length) || '';
+  document.getElementById('levels').innerHTML = custom ? '' : LEVELS.map((w, i) =>
+    `<span class="${done.includes(i) ? 'done' : ''} ${i === level ? 'cur' : ''}" onclick="goLevel(${i})">${i === LEVELS.length - 1 ? '🏆' : i + 1}</span>`
+  ).join('');
+}
+function goLevel(i) { custom = null; level = i; save(); startLevel(); }
+function save() { localStorage.setItem('shifr_level', level); localStorage.setItem('shifr_done', JSON.stringify(done)); }
+
+function setMsg(text, cls) { const m = document.getElementById('msg'); m.textContent = text; m.className = 'msg ' + cls; }
+
+function checkGuess() {
+  if (solved) return;
+  const g = document.getElementById('guess');
+  const ans = norm(g.value);
+  if (!ans) return;
+  if (ans === norm(currentWord())) {
+    solved = true; g.disabled = true;
+    renderPics(document.getElementById('pics'), cards, 99);
+    if (!custom && !done.includes(level)) { done.push(level); save(); }
+    confetti();
+    if (currentWord() === FINAL && !custom) {
+      setMsg('🔍 Проверяем слово по словарю…', '');
+      setTimeout(() => { setMsg('✅ Слово найдено в словаре! Ты прошёл все уровни!', 'ok'); showDict(); }, 1200);
+    } else {
+      setMsg(rnd(['🎉 Правильно! Молодец!', '🥳 Ура! Угадал!', '🌟 Супер! Это верно!']), 'ok');
+      if (!custom && level < LEVELS.length - 1) document.getElementById('nextBtn').classList.remove('hidden');
+    }
+    renderLevels();
+  } else {
+    setMsg(rnd(['🤔 Не совсем… Попробуй ещё!', '🙈 Почти! Посмотри на первые буквы.', '🧐 Хм, нет. Подсказка поможет!']), 'bad');
+    g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+  }
+}
+
+function hint() {
+  if (solved) return;
+  hints = Math.min(hints + 1, cards.length);
+  while (hints < cards.length && !cards[hints - 1]) hints++;
+  renderPics(document.getElementById('pics'), cards, hints);
+}
+function reroll() { if (!solved) { cards = encode(currentWord()); renderPics(document.getElementById('pics'), cards, hints); } }
+function nextLevel() { level = Math.min(level + 1, LEVELS.length - 1); save(); startLevel(); }
+
+// ===== «Словарь» для финального слова =====
+function showDict() {
+  document.getElementById('dictBox').innerHTML = `
+  <div class="dict">
+    <div class="src"><span>Большой толковый словарь русского языка</span><span class="badge">✓ найдено</span></div>
+    <div class="word">КАГНПА<span class="acc">О́</span>НТ</div>
+    <div class="gram">сущ., м. р., одуш. — кагнпао́нта, кагнпао́нту, мн. кагнпао́нты</div>
+    <ol>
+      <li>Тот, кто разгадал все загадки шифровальщика. <span class="ex">Настоящий кагнпаонт не сдаётся на последнем уровне.</span></li>
+      <li><i>перен.</i> Очень умный и внимательный человек. <span class="ex">Вот это кагнпаонт — с одной подсказки догадался!</span></li>
+      <li><i>разг., шутл.</i> Слово, которое выглядит так, будто его не бывает.</li>
+    </ol>
+    <div class="foot">Однокоренные: кагнпаонтский, кагнпаонтить. Этимология: от детского шифровальщика.</div>
+  </div>`;
+}
+
+// ===== Загадать своё =====
+function encodeMine() {
+  const raw = document.getElementById('myWord').value.trim().toUpperCase().replace(/\s+/g, ' ');
+  const msg = document.getElementById('makeMsg');
+  if (!raw) { msg.textContent = 'Сначала напиши слово 🙂'; return; }
+  if (!/^[А-ЯЁ ]+$/.test(raw)) { msg.textContent = 'Только русские буквы, пожалуйста!'; return; }
+  if (raw.replace(/ /g, '').length > 20) { msg.textContent = 'Слишком длинно — до 20 букв.'; return; }
+  msg.textContent = '';
+  renderPics(document.getElementById('myPics'), encode(raw), 0);
+  const code = btoa(unescape(encodeURIComponent(raw))).replace(/=+$/, '');
+  document.getElementById('shareLink').value = location.origin + location.pathname + '#w=' + code;
+  document.getElementById('shareBox').classList.remove('hidden');
+}
+function copyLink() {
+  const i = document.getElementById('shareLink'); i.select();
+  navigator.clipboard?.writeText(i.value);
+  document.getElementById('makeMsg').innerHTML = '<span style="color:var(--green)">Ссылка скопирована! Отправь её другу 📨</span>';
+}
+
+// ===== Азбука =====
+function renderAbc() {
+  document.getElementById('abcGrid').innerHTML = Object.entries(ITEMS).map(([l, list]) =>
+    `<div><b>${l}</b>${picHtml(list[0][1])}<br><small>${list[0][0]}</small></div>`).join('');
+}
+
+// ===== Вкладки и конфетти =====
+function showTab(t) {
+  ['play', 'make', 'abc'].forEach(x => {
+    document.getElementById(x).classList.toggle('hidden', x !== t);
+    document.getElementById('tab' + x[0].toUpperCase() + x.slice(1)).classList.toggle('tab-on', x === t);
+  });
+}
+function confetti() {
+  for (let i = 0; i < 40; i++) {
+    const s = document.createElement('div'); s.className = 'confetti';
+    s.textContent = rnd(['🎉', '⭐', '🎈', '✨', '🍬', '💖']);
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.animationDuration = 2 + Math.random() * 2 + 's';
+    s.style.animationDelay = Math.random() * .6 + 's';
+    document.body.appendChild(s); setTimeout(() => s.remove(), 5000);
+  }
+}
+
+// ===== Старт =====
+(function init() {
+  const m = location.hash.match(/w=([A-Za-z0-9+/]+)/);
+  if (m) { try { custom = decodeURIComponent(escape(atob(m[1]))); } catch (e) {} }
+  renderAbc(); startLevel();
+})();
+</script>
+</body>
+</html>
